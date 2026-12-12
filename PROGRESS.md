@@ -13,7 +13,7 @@
 ## Plan
 
 - [x] Stage 1: application skeleton, migrations/bootstrap, rule CRUD, AST parser/evaluator, unit tests.
-- [ ] Stage 2: daily REST backtest (level 1).
+- [x] Stage 2: daily REST backtest (level 1).
 - [ ] Stage 3: WebSocket plus common tick pipeline and public eval endpoint (level 2).
 - [ ] Stage 4: durable restart and reconnect verification (level 3).
 
@@ -56,3 +56,33 @@
 - `gofmt`, `go test -race ./...`, `go build ./cmd/app`, and `go vet ./...` pass using system temporary Go caches (no new project-local caches were created).
 - PostgreSQL and public validation/CRUD evals remain blocked because Docker Desktop's Linux daemon is unavailable in this environment; the Docker client reports that `dockerDesktopLinuxEngine` cannot be found.
 - Stage 2 has not started.
+
+## Stage 1 acceptance result
+
+- User-run public evals: Reachability 1/1 PASS, Validation 8/8 PASS, CRUD 5/5 PASS.
+- Stage 1 is complete.
+
+## Stage 2 implementation
+
+- Added a Twelve Data REST client using `TWELVE_DATA_API_KEY` and the existing base URL configuration.
+- Added daily candle and indicator retrieval, indicator-output selection, per-symbol/date merging, closed-candle filtering, and duplicate indicator request avoidance within a backtest.
+- Added `GET /users/{user_id}/rules/{rule_id}/backtest?days=30` using the existing recursive evaluator with fresh in-memory crossing state per symbol; no live state or alert rows are written.
+- Added a mock HTTP server unit test for the REST client.
+
+## Stage 2 verification
+
+- `gofmt`: passed.
+- `go test ./...`: passed using a temporary system cache.
+- `go test -race ./...`, `go build ./cmd/app`, and `go vet ./...`: passed using a temporary system cache.
+- Public daily eval was not run in this environment because PostgreSQL/Docker and a Twelve Data API key/service are not available here.
+
+## Stage 2 limitations
+
+- Fundamentals/`field` backtests remain for the later fundamentals level; the current client leaves field values unavailable.
+- The endpoint requires the configured Twelve Data API key and a reachable PostgreSQL database at runtime.
+
+## Stage 2 indicator fix
+
+- Fixed the common missing-alert cause for single-line indicators: Twelve Data returns RSI/SMA values under `rsi`/`sma`; when `output` is omitted the client now reads the indicator name as the output key.
+- Added a regression test covering realistic RSI and SMA responses with string numeric values and date matching.
+- Rechecked race tests, build and vet successfully.
