@@ -177,3 +177,13 @@
 - Added `workspace/openapi.yaml` for all six registered HTTP operations, request/response models, query/path parameters, and observed HTTP status codes.
 - Added links from the original root README to the English implementation README and OpenAPI specification. The original hackathon requirements remain intact.
 - Documentation was checked against `app/platform/httpapi/router.go`; no business logic was changed.
+
+## Final production acceptance (2026-12-12)
+
+- Public deployment: `https://alert-engine-production-f0e57dd6.up.railway.app`.
+- Confirmed full run: Reachability 1/1, Validation 8/8, CRUD 5/5, Daily 13/13, Fundamentals 2/3, Stream 9/9.
+- Confirmed levels: Level 1 PASS (10/10), Level 2 PASS (15/15), and local Level 3 `kill -9` recovery 3/3.
+- Detection latency: median 20 ms, maximum 32 ms.
+- F03 remains a live-data mismatch: Twelve Data returns `earnings[0].surprise_prc=13.45` for SPY. No special-case or evaluator change was made.
+- OpenAPI, Dockerfile, Docker Compose, `.env.example`, migration commands, and English submission documentation are present and reviewed.
+- Levels 5, 6, and 7 are not claimed as fully passed; only the implemented supporting mechanisms and their focused checks are documented.
