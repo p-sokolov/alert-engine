@@ -104,11 +104,9 @@ func (s *Stream) read(ctx context.Context, c *websocket.Conn) error {
 		if e != nil {
 			continue
 		}
-		sec, e := m.Timestamp.Int64()
-		if e != nil {
-			sec = time.Now().Unix()
-		}
-		if err = s.Events.Process(ctx, []rule.Tick{{Symbol: m.Symbol, Price: p, Timestamp: time.Unix(sec, 0).UTC()}}); err != nil && s.Logger != nil {
+		// WebSocket triggered_at is the event receipt time. The provider
+		// timestamp is informational and must not become alert.triggered_at.
+		if err = s.Events.Process(ctx, []rule.Tick{{Symbol: m.Symbol, Price: p, Timestamp: time.Now().UTC()}}); err != nil && s.Logger != nil {
 			s.Logger.Warn("tick processing failed", "error", err)
 		}
 	}
