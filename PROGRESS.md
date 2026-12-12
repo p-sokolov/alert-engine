@@ -109,3 +109,17 @@
 - Added Twelve Data price WebSocket client with API-key connection, startup subscription restoration from the rule index, periodic subscription synchronization after rule create/delete, and reconnect backoff from 1 to 30 seconds.
 - WebSocket ticks enter the existing PostgreSQL-backed event processor; `EVAL:` symbols are excluded from subscriptions, so EVAL mode does not connect to or depend on WebSocket input.
 - Verification: `go test -race ./...`, `go build ./cmd/app`, and `go vet ./...` pass.
+
+## Stage 3 final acceptance
+
+- User-run public evals: Daily 13/13 PASS; Stream 9/9 PASS.
+- Detection latency before recovery fix: median 54.231 s, max 54.303 s.
+- Stage 3 is complete.
+
+## Stage 4 recovery
+
+- Existing PostgreSQL persistence covers rules, alerts, `rule_states` (including crossing operands), and instrument cursors in one transaction.
+- Startup runs migrations, opens PostgreSQL, restores the rule index, then starts the WebSocket stream; subscriptions are rebuilt from the restored index and reconnect within the bounded backoff.
+- Alert transitions are persisted atomically with state, so a restart does not repeat already-fired alerts.
+- Corrected WebSocket timestamp semantics: `triggered_at` now uses event receipt time as required by README/organizer clarification; supplied EVAL timestamps remain unchanged. This explains the large reported latency, which was caused by using the provider's stale/event timestamp rather than receipt time.
+- Verification: `go test -race ./...`, `go build ./cmd/app`, and `go vet ./...` pass.
