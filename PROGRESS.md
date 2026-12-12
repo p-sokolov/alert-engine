@@ -123,3 +123,36 @@
 - Alert transitions are persisted atomically with state, so a restart does not repeat already-fired alerts.
 - Corrected WebSocket timestamp semantics: `triggered_at` now uses event receipt time as required by README/organizer clarification; supplied EVAL timestamps remain unchanged. This explains the large reported latency, which was caused by using the provider's stale/event timestamp rather than receipt time.
 - Verification: `go test -race ./...`, `go build ./cmd/app`, and `go vet ./...` pass.
+
+## Stage 4 final acceptance
+
+- User-run public evals: Daily 13/13 PASS; Stream 9/9 PASS; Restart 3/3 PASS.
+- Level 3 result: 15/15 PASS after real `kill -9` and restart.
+- Stage 4 is complete. Recovery implementation was not changed.
+
+## Stage 5 fundamentals
+
+- Added fundamental endpoint retrieval to the existing Twelve Data REST client.
+- Added dotted field-path traversal with object keys and numeric array indexes, including missing-path handling.
+- Fundamental values are merged into daily points and evaluated by the existing field operand/evaluator path; missing values remain unavailable and make comparisons false.
+- Added a mock HTTP regression test for indexed earnings fields.
+- Hardened field-path traversal so missing, null, empty-array, and null-leaf fundamentals remain unavailable rather than becoming numeric zero or a comparison match; added regression coverage for these response shapes.
+
+## Stage 5 final result
+
+- Fundamentals evals: 2/3 PASS. F01 and F02 pass.
+- F03 is a confirmed public-test/data mismatch: the real `GET /earnings?symbol=SPY` response contains `earnings[0].surprise_prc = 13.45` (2026-07-29), so the expected missing-field result is not consistent with the live API. No SPY exception or evaluator change was added.
+
+## Stage 6 credit management
+
+- Added a thread-safe 610 REST-credit-per-minute limiter to the shared Twelve Data client.
+- Added successful-response caching by endpoint and query, parallel identical-request deduplication, and 429 waiting until the next minute window.
+
+## Stage 6/7 verification
+
+- User-run public evals: Reachability 1/1, Validation 8/8, CRUD 5/5, Daily 13/13, Fundamentals 2/3 (known F03 live-data mismatch), Stream 9/9.
+- Added focused tests for concurrent request deduplication and 429 cancellation/window handling.
+- Added a concurrent per-symbol index lookup load test; the existing RWMutex index remains bounded to indexed rules and avoids full-rule scans for a tick.
+- Added a 610-credit boundary test and verified the 611th reservation waits/cancels; cache TTL is 1 minute and identical requests remain deduplicated within that TTL. HTTP 429 retries wait for the next minute window; cancellation behavior is covered without making tests sleep a full minute.
+- Load result: `BenchmarkIndexRulesFor` with 10,000 indexed rules and parallel lookup measured 396,114 ns/op on the test Windows host (2 s benchmark). Lookup uses only the requested symbol bucket; no global rule scan was introduced.
+- Verification: `go test -race ./...`, `go build ./cmd/app`, and `go vet ./...` pass.
