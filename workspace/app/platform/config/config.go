@@ -20,13 +20,25 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 	config := Config{
-		HTTPAddress:       envOr("HTTP_ADDR", ":8080"),
+		HTTPAddress:       httpAddress(),
 		DatabaseURL:       os.Getenv("DATABASE_URL"),
 		TwelveDataAPIKey:  os.Getenv("TWELVE_DATA_API_KEY"),
 		TwelveDataBaseURL: os.Getenv("TWELVE_DATA_BASE_URL"),
 		TwelveDataWSURL:   os.Getenv("TWELVE_DATA_WS_URL"),
 	}
 	return config, nil
+}
+
+// Railway provides PORT automatically. HTTP_ADDR remains supported for local
+// development and takes precedence when explicitly configured.
+func httpAddress() string {
+	if value := os.Getenv("HTTP_ADDR"); value != "" {
+		return value
+	}
+	if value := os.Getenv("PORT"); value != "" {
+		return ":" + value
+	}
+	return ":8080"
 }
 
 func envOr(key, fallback string) string {

@@ -3,6 +3,7 @@ package command
 import (
 	"context"
 	"log/slog"
+	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/twelve-data/alert-engine/app/platform/config"
@@ -21,10 +22,12 @@ var serveCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		if err := postgres.Migrate(context.Background(), cfg.DatabaseURL); err != nil {
+		startupCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		if err := postgres.Migrate(startupCtx, cfg.DatabaseURL); err != nil {
 			return err
 		}
-		pool, err := postgres.Open(context.Background(), cfg.DatabaseURL)
+		pool, err := postgres.Open(startupCtx, cfg.DatabaseURL)
 		if err != nil {
 			return err
 		}
@@ -32,7 +35,7 @@ var serveCmd = &cobra.Command{
 		index := rule.NewIndex()
 		repository := postgres.NewRuleRepository(pool)
 		service := rule.NewService(repository, index)
-		if err := service.RestoreIndex(context.Background()); err != nil {
+		if err := service.RestoreIndex(startupCtx); err != nil {
 			return err
 		}
 		daily := twelvedata.New(cfg.TwelveDataBaseURL, cfg.TwelveDataAPIKey)

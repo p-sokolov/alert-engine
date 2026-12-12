@@ -23,6 +23,7 @@ func NewRouter(logger *slog.Logger, rules *rule.Controller) *gin.Engine {
 
 func recovery() gin.HandlerFunc {
 	return gin.CustomRecovery(func(ctx *gin.Context, recovered any) {
+		slog.Default().Error("http panic recovered", "method", ctx.Request.Method, "path", ctx.Request.URL.Path, "panic", recovered)
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
 	})
 }
@@ -39,6 +40,9 @@ func errorResponder() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		ctx.Next()
 		if len(ctx.Errors) > 0 && !ctx.IsAborted() {
+			for _, item := range ctx.Errors {
+				slog.Default().Error("http request failed", "method", ctx.Request.Method, "path", ctx.Request.URL.Path, "error", item.Err)
+			}
 			ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
 		}
 	}
