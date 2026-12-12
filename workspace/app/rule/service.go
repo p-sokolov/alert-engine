@@ -50,6 +50,18 @@ func (s *Service) List(ctx context.Context, userID string) ([]Rule, error) {
 	return items, nil
 }
 
+func (s *Service) Get(ctx context.Context, userID, ruleID string) (Rule, bool, error) {
+	item, ok, err := s.repository.Get(ctx, userID, ruleID)
+	if err != nil || !ok {
+		return Rule{}, ok, err
+	}
+	condition, err := parseCondition(item.ConditionJSON, "root")
+	if err != nil {
+		return Rule{}, false, err
+	}
+	return Rule{ID: item.ID, UserID: item.UserID, Name: item.Name, Symbols: item.Symbols, Condition: condition, ConditionJSON: item.ConditionJSON}, true, nil
+}
+
 func (s *Service) Delete(ctx context.Context, userID, ruleID string) (bool, error) {
 	stored, found, err := s.repository.Get(ctx, userID, ruleID)
 	if err != nil || !found {

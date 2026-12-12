@@ -2,15 +2,53 @@ package rule
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 )
 
-type Controller struct{ service *Service }
+type Controller struct {
+	service *Service
+	daily   DailyDataSource
+}
 
-func NewController(service *Service) *Controller { return &Controller{service: service} }
+func NewController(service *Service, daily ...DailyDataSource) *Controller {
+	c := &Controller{service: service}
+	if len(daily) > 0 {
+		c.daily = daily[0]
+	}
+	return c
+}
+
+func (c *Controller) Backtest(ctx *gin.Context) {
+	if c.daily == nil {
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "daily data is unavailable"})
+		return
+	}
+	days := 30
+	if raw := ctx.Query("days"); raw != "" {
+		if _, err := fmt.Sscanf(raw, "%d", &days); err != nil {
+			ctx.JSON(http.StatusBadRequest, gin.H{"error": "days must be an integer"})
+			return
+		}
+	}
+	alerts, err := c.service.Backtest(ctx.Request.Context(), ctx.Param("userID"), ctx.Param("ruleID"), days, c.daily)
+	if err != nil {
+		if errors.As(err, new(*ValidationError)) {
+			ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if err.Error() == "rule not found" {
+			ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+		ctx.Error(err)
+		return
+	}
+	ctx.JSON(http.StatusOK, gin.H{"alerts": alerts})
+}
 
 func (c *Controller) Create(ctx *gin.Context) {
 	body, err := io.ReadAll(ctx.Request.Body)

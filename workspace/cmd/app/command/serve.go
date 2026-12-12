@@ -8,6 +8,7 @@ import (
 	"github.com/twelve-data/alert-engine/app/platform/config"
 	"github.com/twelve-data/alert-engine/app/platform/httpapi"
 	"github.com/twelve-data/alert-engine/app/platform/postgres"
+	"github.com/twelve-data/alert-engine/app/platform/twelvedata"
 	"github.com/twelve-data/alert-engine/app/rule"
 )
 
@@ -34,7 +35,8 @@ var serveCmd = &cobra.Command{
 		if err := service.RestoreIndex(context.Background()); err != nil {
 			return err
 		}
-		router := httpapi.NewRouter(slog.Default(), rule.NewController(service))
+		daily := twelvedata.New(cfg.TwelveDataBaseURL, cfg.TwelveDataAPIKey)
+		router := httpapi.NewRouter(slog.Default(), rule.NewController(service, daily))
 		return router.Run(cfg.HTTPAddress)
 	},
 }

@@ -15,6 +15,7 @@ func NewRouter(logger *slog.Logger, rules *rule.Controller) *gin.Engine {
 	router.POST("/users/:userID/rules", rules.Create)
 	router.GET("/users/:userID/rules", rules.List)
 	router.DELETE("/users/:userID/rules/:ruleID", rules.Delete)
+	router.GET("/users/:userID/rules/:ruleID/backtest", rules.Backtest)
 	return router
 }
 
