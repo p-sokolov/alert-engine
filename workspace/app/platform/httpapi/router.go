@@ -1,0 +1,42 @@
+package httpapi
+
+import (
+	"log/slog"
+	"net/http"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/twelve-data/alert-engine/app/rule"
+)
+
+func NewRouter(logger *slog.Logger, rules *rule.Controller) *gin.Engine {
+	router := gin.New()
+	router.Use(recovery(), requestLogger(logger), errorResponder())
+	router.POST("/users/:userID/rules", rules.Create)
+	router.GET("/users/:userID/rules", rules.List)
+	router.DELETE("/users/:userID/rules/:ruleID", rules.Delete)
+	return router
+}
+
+func recovery() gin.HandlerFunc {
+	return gin.CustomRecovery(func(ctx *gin.Context, recovered any) {
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+	})
+}
+
+func requestLogger(logger *slog.Logger) gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		started := time.Now()
+		ctx.Next()
+		logger.Info("http request", "method", ctx.Request.Method, "path", ctx.Request.URL.Path, "status", ctx.Writer.Status(), "duration", time.Since(started))
+	}
+}
+
+func errorResponder() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		ctx.Next()
+		if len(ctx.Errors) > 0 && !ctx.IsAborted() {
+			ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		}
+	}
+}

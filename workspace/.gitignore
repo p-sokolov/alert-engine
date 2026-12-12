@@ -1,0 +1,44 @@
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Code coverage profiles and other test artifacts
+*.out
+coverage.*
+*.coverprofile
+profile.cov
+
+# Dependency directories
+# vendor/
+
+# Go workspace file
+go.work
+go.work.sum
+
+# Task checksum
+.task
+
+# Air live-reload output
+tmp/
+
+# env file
+.env
+config.env
+
+# Local Go build and module caches used by restricted environments
+.gocache/
+.gomodcache/
+
+# Editor/IDE
+.idea/
+.vscode/
+
+# Cache
+.gocache/
+.gomodcache/

@@ -1,0 +1,39 @@
+version: '3'
+
+tasks:
+
+  test:
+    desc: Run all Go tests
+    cmds:
+      - go test -race ./...
+
+  build:
+    desc: Build the application
+    cmds:
+      - go build -o ./tmp/alert-engine ./cmd/app
+
+  image:
+    desc: Build the production Docker image
+    cmds:
+      - docker compose --env-file .env -f docker-compose.yml build
+
+  migrate:
+    desc: Apply PostgreSQL migrations
+    cmds:
+      - go run ./cmd/app migrate
+
+  up:
+    desc: Start the production-like stack in the background
+    cmds:
+      - docker compose --env-file .env -f docker-compose.yml up --build -d
+
+  down:
+    desc: Stop the production-like stack
+    cmds:
+      - docker compose --env-file .env -f docker-compose.yml down
+
+  logs:
+    desc: Follow logs of the production-like stack
+    cmds:
+      - docker compose --env-file .env -f docker-compose.yml logs -f
+

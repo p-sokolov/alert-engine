@@ -1,0 +1,40 @@
+package command
+
+import (
+	"context"
+	"log/slog"
+
+	"github.com/spf13/cobra"
+	"github.com/twelve-data/alert-engine/app/platform/config"
+	"github.com/twelve-data/alert-engine/app/platform/httpapi"
+	"github.com/twelve-data/alert-engine/app/platform/postgres"
+	"github.com/twelve-data/alert-engine/app/rule"
+)
+
+func init() { rootCmd.AddCommand(serveCmd) }
+
+var serveCmd = &cobra.Command{
+	Use: "serve",
+	RunE: func(cmd *cobra.Command, _ []string) error {
+		cfg, err := config.Load()
+		if err != nil {
+			return err
+		}
+		if err := postgres.Migrate(context.Background(), cfg.DatabaseURL); err != nil {
+			return err
+		}
+		pool, err := postgres.Open(context.Background(), cfg.DatabaseURL)
+		if err != nil {
+			return err
+		}
+		defer pool.Close()
+		index := rule.NewIndex()
+		repository := postgres.NewRuleRepository(pool)
+		service := rule.NewService(repository, index)
+		if err := service.RestoreIndex(context.Background()); err != nil {
+			return err
+		}
+		router := httpapi.NewRouter(slog.Default(), rule.NewController(service))
+		return router.Run(cfg.HTTPAddress)
+	},
+}
