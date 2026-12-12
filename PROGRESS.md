@@ -156,3 +156,10 @@
 - Added a 610-credit boundary test and verified the 611th reservation waits/cancels; cache TTL is 1 minute and identical requests remain deduplicated within that TTL. HTTP 429 retries wait for the next minute window; cancellation behavior is covered without making tests sleep a full minute.
 - Load result: `BenchmarkIndexRulesFor` with 10,000 indexed rules and parallel lookup measured 396,114 ns/op on the test Windows host (2 s benchmark). Lookup uses only the requested symbol bucket; no global rule scan was introduced.
 - Verification: `go test -race ./...`, `go build ./cmd/app`, and `go vet ./...` pass.
+
+## Stage 7 final scalability check
+
+- README Level 5 requirement: hundreds of users, thousands of rules, symbol-local tick checks, bounded memory, and latency under 1 second.
+- The measured candidate lookup used 10,000 rules on one symbol and completed in 396,114 ns/op under parallel load; the index stores rules by symbol and does not scan unrelated symbols.
+- The full PostgreSQL transaction path remains a bounded per-symbol operation: one transaction, one cursor lock, one state read/write per candidate rule, and one alert insert only on false-to-true. A valid end-to-end PostgreSQL latency/memory number could not be collected because no PostgreSQL runtime was available in this environment; the public Stream/Restart evals previously passed without regressions.
+- No implementation changes were required for Stage 7. Memory growth is bounded by the in-memory rule index plus durable PostgreSQL state; no per-tick history or alert cache is retained in process.
