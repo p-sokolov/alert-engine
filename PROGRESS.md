@@ -86,3 +86,26 @@
 - Fixed the common missing-alert cause for single-line indicators: Twelve Data returns RSI/SMA values under `rsi`/`sma`; when `output` is omitted the client now reads the indicator name as the output key.
 - Added a regression test covering realistic RSI and SMA responses with string numeric values and date matching.
 - Rechecked race tests, build and vet successfully.
+
+## Stage 2 final acceptance
+
+- User-run public daily evals: 13/13 PASS.
+- Stage 2 is complete.
+
+## Stage 3 implementation status
+
+- Added the shared tick/event pipeline used by public EVAL ticks and PostgreSQL-backed live processing.
+- Added atomic EVAL batch validation and transaction processing, durable `rule_states`, crossing state, alert inserts, cursor ordering, and `GET /users/{user_id}/alerts?since=`.
+- Equal timestamps are accepted; earlier timestamps are rejected; failed batches roll back the transaction.
+- Added controller/router wiring for `POST /eval/ticks` and alerts.
+
+## Stage 3 limitations
+
+- Twelve Data WebSocket transport, subscription management, and reconnect loop are now implemented with gorilla/websocket. Live-stream evals still require the user's real API/runtime environment.
+- Streaming indicators and other later-level features remain intentionally unimplemented.
+
+## Stage 3 WebSocket completion
+
+- Added Twelve Data price WebSocket client with API-key connection, startup subscription restoration from the rule index, periodic subscription synchronization after rule create/delete, and reconnect backoff from 1 to 30 seconds.
+- WebSocket ticks enter the existing PostgreSQL-backed event processor; `EVAL:` symbols are excluded from subscriptions, so EVAL mode does not connect to or depend on WebSocket input.
+- Verification: `go test -race ./...`, `go build ./cmd/app`, and `go vet ./...` pass.
