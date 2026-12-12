@@ -36,7 +36,15 @@ var serveCmd = &cobra.Command{
 			return err
 		}
 		daily := twelvedata.New(cfg.TwelveDataBaseURL, cfg.TwelveDataAPIKey)
-		router := httpapi.NewRouter(slog.Default(), rule.NewController(service, daily))
+		controller := rule.NewController(service, daily)
+		events := rule.NewEventProcessor(postgres.NewTickStore(pool), index)
+		controller.SetEvents(events)
+		wsURL := cfg.TwelveDataWSURL
+		if wsURL == "" {
+			wsURL = "wss://ws.twelvedata.com/v1/quotes/price"
+		}
+		twelvedata.NewStream(wsURL, cfg.TwelveDataAPIKey, index, events, slog.Default()).Start(context.Background())
+		router := httpapi.NewRouter(slog.Default(), controller)
 		return router.Run(cfg.HTTPAddress)
 	},
 }

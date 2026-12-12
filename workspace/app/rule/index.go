@@ -42,3 +42,16 @@ func (i *Index) RulesFor(symbol string) []Rule {
 	}
 	return items
 }
+
+func (i *Index) Symbols() []string {
+	i.mu.RLock()
+	defer i.mu.RUnlock()
+	out := make([]string, 0, len(i.bySymbol))
+	for symbol := range i.bySymbol {
+		if len(symbol) >= 5 && symbol[:5] == "EVAL:" {
+			continue
+		}
+		out = append(out, symbol)
+	}
+	return out
+}
