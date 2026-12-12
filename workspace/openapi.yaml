@@ -1,0 +1,190 @@
+openapi: 3.0.3
+info:
+  title: Twelve Data Alert Engine API
+  version: 1.0.0
+  description: Rules, daily backtests, persisted alerts, and public evaluation ticks.
+servers:
+  - url: /
+paths:
+  /users/{user_id}/rules:
+    parameters:
+      - $ref: '#/components/parameters/UserID'
+    post:
+      summary: Create a rule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RuleInput' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rule_id]
+                properties: { rule_id: { type: string } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    get:
+      summary: List rules for a user
+      responses:
+        '200':
+          description: Rules
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rules]
+                properties:
+                  rules:
+                    type: array
+                    items: { $ref: '#/components/schemas/Rule' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /users/{user_id}/rules/{rule_id}:
+    parameters:
+      - $ref: '#/components/parameters/UserID'
+      - $ref: '#/components/parameters/RuleID'
+    delete:
+      summary: Delete a rule
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /users/{user_id}/rules/{rule_id}/backtest:
+    parameters:
+      - $ref: '#/components/parameters/UserID'
+      - $ref: '#/components/parameters/RuleID'
+    get:
+      summary: Backtest a rule on closed daily candles
+      parameters:
+        - in: query
+          name: days
+          schema: { type: integer, minimum: 1, maximum: 3650, default: 30 }
+      responses:
+        '200':
+          description: Backtest alerts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [alerts]
+                properties:
+                  alerts:
+                    type: array
+                    items: { $ref: '#/components/schemas/BacktestAlert' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /users/{user_id}/alerts:
+    parameters:
+      - $ref: '#/components/parameters/UserID'
+    get:
+      summary: List persisted alerts
+      parameters:
+        - in: query
+          name: since
+          schema: { type: string, format: date-time }
+          description: Return alerts detected at or after this RFC3339 timestamp.
+      responses:
+        '200':
+          description: Alerts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [alerts]
+                properties:
+                  alerts:
+                    type: array
+                    items: { $ref: '#/components/schemas/Alert' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /eval/ticks:
+    post:
+      summary: Process a public atomic EVAL tick batch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ticks]
+              properties:
+                ticks:
+                  type: array
+                  items: { $ref: '#/components/schemas/Tick' }
+      responses:
+        '200':
+          description: All ticks committed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accepted]
+                properties: { accepted: { type: integer, minimum: 0 } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/InternalError' }
+components:
+  parameters:
+    UserID: { name: user_id, in: path, required: true, schema: { type: string } }
+    RuleID: { name: rule_id, in: path, required: true, schema: { type: string } }
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    InternalError:
+      description: Internal server error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties: { error: { type: string } }
+    RuleInput:
+      type: object
+      required: [name, symbols, condition]
+      properties:
+        name: { type: string }
+        symbols: { type: array, minItems: 1, items: { type: string } }
+        condition: { type: object, description: Recursive all/any group or comparison AST. }
+    Rule:
+      allOf:
+        - $ref: '#/components/schemas/RuleInput'
+        - type: object
+          required: [rule_id]
+          properties: { rule_id: { type: string } }
+    Tick:
+      type: object
+      required: [symbol, price, timestamp]
+      properties:
+        symbol: { type: string }
+        price: { type: number, format: double }
+        timestamp: { type: string, format: date-time }
+    BacktestAlert:
+      type: object
+      required: [symbol, triggered_at]
+      properties:
+        symbol: { type: string }
+        triggered_at: { type: string, description: Candle date, example: '2026-11-11' }
+        values: { type: object, additionalProperties: true }
+    Alert:
+      type: object
+      required: [alert_id, rule_id, symbol, triggered_at, detected_at, values]
+      properties:
+        alert_id: { type: string }
+        rule_id: { type: string }
+        symbol: { type: string }
+        triggered_at: { type: string, format: date-time }
+        detected_at: { type: string, format: date-time }
+        values: { type: object, additionalProperties: true }

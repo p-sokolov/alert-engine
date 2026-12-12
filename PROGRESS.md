@@ -163,3 +163,17 @@
 - The measured candidate lookup used 10,000 rules on one symbol and completed in 396,114 ns/op under parallel load; the index stores rules by symbol and does not scan unrelated symbols.
 - The full PostgreSQL transaction path remains a bounded per-symbol operation: one transaction, one cursor lock, one state read/write per candidate rule, and one alert insert only on false-to-true. A valid end-to-end PostgreSQL latency/memory number could not be collected because no PostgreSQL runtime was available in this environment; the public Stream/Restart evals previously passed without regressions.
 - No implementation changes were required for Stage 7. Memory growth is bounded by the in-memory rule index plus durable PostgreSQL state; no per-tick history or alert cache is retained in process.
+
+## Final submission audit
+
+- Added `workspace/README.md` in English with architecture, startup, API routes, persistence/recovery, symbol indexing, alert deduplication, credit management, public test commands, and known limitations.
+- Dockerfile, Docker Compose, `.env.example`, Cobra `migrate`/`serve` commands, and startup wiring were reviewed. No Railway-specific configuration is committed; Railway must provide the documented environment variables.
+- The registered HTTP routes were checked against the project README. No OpenAPI document currently exists; this is documented rather than claimed as implemented.
+- `.env` and generated `workspace/app.exe` are ignored and are not tracked. No API key was added to repository files. No project-local Go cache was created.
+- Final verification remains: `go test -race ./...`, `go build ./cmd/app`, and `go vet ./...` pass. Public results are recorded above; the full Level 5 PostgreSQL benchmark and later levels remain unverified/unimplemented.
+
+## Submission documentation
+
+- Added `workspace/openapi.yaml` for all six registered HTTP operations, request/response models, query/path parameters, and observed HTTP status codes.
+- Added links from the original root README to the English implementation README and OpenAPI specification. The original hackathon requirements remain intact.
+- Documentation was checked against `app/platform/httpapi/router.go`; no business logic was changed.

@@ -1,5 +1,7 @@
 # Backend track: alert engine
 
+Project implementation guide and API documentation: [workspace/README.md](workspace/README.md). The OpenAPI specification is [workspace/openapi.yaml](workspace/openapi.yaml).
+
 > Dec 12, 2026
 
 Build an alert engine in Go for hundreds of traders: they describe events, the engine watches the market and notifies each of them exactly once. The task is deliberately bigger than 7 hours: the winner is whoever scores the most points for levels that work as intended.
